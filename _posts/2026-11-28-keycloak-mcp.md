@@ -1,6 +1,6 @@
 ---
 title: "keycloak-mcp: one server for tools, resources and skills"
-excerpt: "keycloak-mcp 0.2.0 lets an MCP client administer Keycloak through 92 tools, with confirmation dialogs and a guard on the master realm. Building it taught me that an MCP server can also ship the resources and skills that tell the model how to use those tools."
+excerpt: "keycloak-mcp 0.3.0 lets an MCP client administer Keycloak through 92 tools, with confirmation dialogs and a guard on the master realm. Building it taught me that an MCP server can also ship the resources and skills that tell the model how to use those tools."
 permalink: /keycloak-mcp/
 categories:
   - Programming
@@ -26,8 +26,10 @@ MCP server that exposes the Keycloak Admin REST API as tools. An MCP
 client such as Claude Code can then inspect and change a Keycloak
 instance from a request in plain language.
 
-Version 0.2.0 is out today, the first release from its new home in the
+Version 0.2.0 came out today, the first release from its new home in the
 [strengthened](https://github.com/strengthened/keycloak-mcp) organization.
+Version 0.3.0 followed a few hours later with a Helm chart for the shared
+server.
 
 The project had a second purpose. I had used MCP servers for months
 without knowing what the protocol offers beyond tools, and writing one
@@ -101,6 +103,33 @@ small helper script gets a token with the password grant for a dedicated
 Keycloak user. That user goes through the same exchange, with
 `mcp-admin` and only the admin roles the job needs, so automation
 follows the same rules as people.
+
+The shared server runs anywhere the image runs, and on Kubernetes there's
+a Helm chart, published on GHCR next to the images and versioned on its
+own. It needs the Keycloak URL, the public URL of the MCP endpoint, and a
+Secret you create with the secret of the client the server uses for the
+token exchange:
+
+```bash
+helm install keycloak-mcp oci://ghcr.io/strengthened/charts/keycloak-mcp --version 0.1.0 \
+  -n keycloak-mcp \
+  --set keycloakUrl=https://keycloak.example.com \
+  --set publicUrl=https://keycloak.example.com/mcp \
+  --set exchangeClientSecret.existingSecret=keycloak-mcp-exchange
+```
+
+The chart can also create that Secret from a value, but then Helm keeps
+the secret in its release, where `helm get values` shows it. The pod
+meets the Pod Security "restricted" profile, and the values schema
+rejects overrides that would break it. The probes call health endpoints
+that 0.3.0 added on port 9000. They answer without a token, so no Service,
+Ingress or HTTPRoute of the chart routes to that port. Readiness is down
+while the server can't reach Keycloak.
+
+More than one replica needs care. MCP sessions live in the memory of the
+pod that created them, so the proxy in front must keep each session on
+its pod, or the client loses it. Without sticky sessions, keep one
+replica.
 
 ## Security
 
@@ -263,7 +292,7 @@ That removes the plugin. One `claude mcp add` gives you the tools, the
 resources and the instructions for using them, and they always come from
 the same build. When I rename a tool, the skill that mentions it changes
 in the same commit and ships in the same release. A user can't end up
-with skills from 0.1 and a server from 0.2.
+with skills from 0.2 and a server from 0.3.
 
 Because the skills are part of the build, I can test them like code.
 `SkillCatalog` checks every file at startup: the frontmatter name must
@@ -284,7 +313,9 @@ first, and point the server at a test Keycloak before a real one.
 Changes take effect at once, and the model can get them wrong.
 [Connect Claude Code](https://github.com/strengthened/keycloak-mcp/blob/main/docs/connect.md)
 covers the images, the admin service account for stdio, and a shared
-HTTP server with browser sign-in. The repository also has a compose file
+HTTP server with browser sign-in. The
+[chart README](https://github.com/strengthened/keycloak-mcp/blob/main/charts/keycloak-mcp/README.md)
+covers Ingress and Gateway API routes, network policies and upgrades. The repository also has a compose file
 that starts Keycloak with a sample realm to play with.
 
 The project is under the EUPL-1.2. If a tool does something you didn't
