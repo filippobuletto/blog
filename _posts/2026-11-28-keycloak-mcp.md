@@ -106,9 +106,8 @@ follows the same rules as people.
 
 The shared server runs anywhere the image runs, and on Kubernetes there's
 a Helm chart, published on GHCR next to the images and versioned on its
-own. It needs the Keycloak URL, the public URL of the MCP endpoint, and a
-Secret you create with the secret of the client the server uses for the
-token exchange:
+own. It needs the Keycloak URL, the public URL of the MCP endpoint, and
+a Secret you create that holds the token exchange client's secret:
 
 ```bash
 helm install keycloak-mcp oci://ghcr.io/strengthened/charts/keycloak-mcp --version 0.1.0 \
@@ -126,10 +125,9 @@ that 0.3.0 added on port 9000. They answer without a token, so no Service,
 Ingress or HTTPRoute of the chart routes to that port. Readiness is down
 while the server can't reach Keycloak.
 
-More than one replica needs care. MCP sessions live in the memory of the
-pod that created them, so the proxy in front must keep each session on
-its pod, or the client loses it. Without sticky sessions, keep one
-replica.
+MCP sessions live in the memory of the pod that created them. With more
+than one replica, the proxy in front must keep each session on its pod,
+or the client loses it, so without sticky sessions keep one replica.
 
 ## Security
 
@@ -275,11 +273,10 @@ public class SkillsExtension {
 The server offers four skills: `safe-changes`, `login-troubleshooting`,
 `flow-change` and `security-audit`, which restates the checks of
 [kcwarden](https://github.com/iteratec/kcwarden). Each one is a
-`SKILL.md` with reference files, packaged in the jar. Each file is also
-a plain MCP resource at `skill://keycloak/<skill>/...`, so the skills
-extension reuses resources to deliver the files. The
-client loads a skill only when a job needs it, so the four cost no
-context until then. In Claude Code they show up as slash commands, and
+`SKILL.md` with reference files, packaged in the jar. The files are also
+plain MCP resources at `skill://keycloak/<skill>/...`, and the skills
+extension delivers them through those resources. The client loads a
+skill only when a job needs it, so the four cost no context until then. In Claude Code they show up as slash commands, and
 the model can load one by itself when a request matches its
 description:
 
@@ -288,7 +285,7 @@ description:
 /keycloak:login-troubleshooting jdoe in acme
 ```
 
-That removes the plugin. One `claude mcp add` gives you the tools, the
+So there's no plugin to install. One `claude mcp add` gives you the tools, the
 resources and the instructions for using them, and they always come from
 the same build. When I rename a tool, the skill that mentions it changes
 in the same commit and ships in the same release. A user can't end up
@@ -315,8 +312,9 @@ Changes take effect at once, and the model can get them wrong.
 covers the images, the admin service account for stdio, and a shared
 HTTP server with browser sign-in. The
 [chart README](https://github.com/strengthened/keycloak-mcp/blob/main/charts/keycloak-mcp/README.md)
-covers Ingress and Gateway API routes, network policies and upgrades. The repository also has a compose file
-that starts Keycloak with a sample realm to play with.
+covers Ingress and Gateway API routes, network policies and upgrades.
+The repository also has a compose file that starts Keycloak with a
+sample realm to play with.
 
 The project is under the EUPL-1.2. If a tool does something you didn't
 expect, open an [issue](https://github.com/strengthened/keycloak-mcp/issues)
