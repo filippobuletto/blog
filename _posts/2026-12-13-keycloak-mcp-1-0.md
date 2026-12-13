@@ -28,6 +28,12 @@ on Sunday.
 
 ![The keycloak-mcp logo, a stylized K in white and cyan, next to the project name and the line "An MCP server for the Keycloak Admin REST API"](/assets/images/keycloak-mcp-1-0.png)
 
+The project has a logo now, the K above, and a social preview for the
+repository. It arrived with 1.3.0. The server sends
+it as its icon in the `initialize` result, as an SVG and a 64x64 PNG inside
+`data:` URIs, so clients that show server icons need no network access to
+load it. The Helm chart carries it too.
+
 | Version | Date | Main change |
 |---|---|---|
 | 1.0.0 | 2026-12-12 | The milestone, and the first stable API |
@@ -156,11 +162,7 @@ Desktop clients sign in on a loopback callback with their own port, and the
 issuer realm's public client had one fixed redirect URI. It now registers
 `http://localhost/*` and `http://127.0.0.1/*`. A realm set up with the old
 URI keeps working for Claude Code, but for any other client you need to add
-those two URIs to the `keycloak-mcp` client. The project also has a logo
-now, the K at the top of this post, with a social preview for the
-repository. The server sends the icon in its `initialize` result as an SVG
-and a 64x64 PNG inside `data:` URIs, so clients that show server icons
-need no network access to load it. The chart carries it too.
+those two URIs to the `keycloak-mcp` client.
 
 ## What's next
 
