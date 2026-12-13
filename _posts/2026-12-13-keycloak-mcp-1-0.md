@@ -11,6 +11,9 @@ tags:
   - quarkus
   - llm
 header:
+  overlay_image: /assets/images/keycloak-mcp-1-0-header.jpg
+  overlay_filter: rgba(0, 0, 0, 0.5)
+  caption: "Photo: [Simone Girlanda](https://www.flickr.com/photos/simonegirlanda/8146025453/), [CC BY-NC-ND 2.0](https://creativecommons.org/licenses/by-nc-nd/2.0/)"
   teaser: /assets/images/keycloak-mcp-1-0.png
   og_image: /assets/images/keycloak-mcp-1-0.png
 toc: true
